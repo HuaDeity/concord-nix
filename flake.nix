@@ -55,7 +55,7 @@
             doInstallCheck = true;
             installCheckPhase = ''
               runHook preInstallCheck
-              "$out/bin/concord" --help >/dev/null
+              "$out/bin/concord" run --help >/dev/null
               runHook postInstallCheck
             '';
 
