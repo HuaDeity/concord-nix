@@ -16,6 +16,7 @@
       packages = nixpkgs.lib.genAttrs systems (system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
+          # Concord requires Rust 1.100. This Nixpkgs pin defaults to 1.99.
           rustPlatform = pkgs.makeRustPlatform {
             inherit (pkgs.rustPackages_1_100) cargo rustc;
           };
@@ -23,36 +24,29 @@
             url = "https://curl.se/ca/cacert-2026-09-25.pem";
             hash = "sha256-pBtdNWrql6Up/ifg9zFtL52UbXWSdHbPnPG5BjfQBQU=";
           };
-          concord = rustPlatform.buildRustPackage {
+          concord = rustPlatform.buildRustPackage (finalAttrs: {
             pname = "concord-proxy";
             version = "0.1.0-pre.1";
             src = concord-src;
-            cargoLock.lockFile = "${concord-src}/Cargo.lock";
-            cargoBuildFlags = [ "-p" "concord-desktop" ];
-            dontUseCmakeConfigure = true;
-            dontUseNinjaBuild = true;
-            dontUseNinjaCheck = true;
-            dontUseNinjaInstall = true;
+            cargoLock.lockFile = "${finalAttrs.src}/Cargo.lock";
+            cargoBuildFlags = [ "--locked" "-p" "concord-desktop" ];
+
+            # Build AWS-LC from the crate's bundled source as upstream does.
             dontCargoUseSystemLibs = true;
+            env.AWS_LC_SYS_USE_SYSTEM = "0";
+
+            # The BoringSSL build script uses CMake, Git, and bindgen.
             nativeBuildInputs = with pkgs; [
               cmake
               gitMinimal
-              ninja
-              nasm
-              perl
-              pkg-config
               rustPlatform.bindgenHook
             ];
-            env = {
-              CFLAGS = "-DNDEBUG";
-              CXXFLAGS = "-DNDEBUG";
-            };
             postPatch = ''
               cp ${caBundle} assets/ca-certificates.crt
             '';
 
             # These CLI tests use temporary files and loopback connections.
-            cargoTestFlags = [ "-p" "concord-desktop" "--test" "standalone" ];
+            cargoTestFlags = [ "--locked" "-p" "concord-desktop" "--test" "standalone" ];
             doInstallCheck = true;
             installCheckPhase = ''
               runHook preInstallCheck
@@ -67,7 +61,7 @@
               mainProgram = "concord";
               platforms = systems;
             };
-          };
+          });
         in {
           inherit concord;
           default = concord;
