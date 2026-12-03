@@ -1,0 +1,79 @@
+name: Update Concord
+
+on:
+  schedule:
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: update-concord
+
+permissions:
+  contents: write
+  pull-requests: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Check for a newer Concord tag
+        id: update
+        run: python3 .github/scripts/update-concord.py
+
+      - uses: cachix/install-nix-action@v32
+        if: steps.update.outputs.tag != ''
+        with:
+          extra_nix_config: |
+            access-tokens = github.com=${{ github.token }}
+
+      - name: Update and check the flake lock
+        if: steps.update.outputs.tag != ''
+        run: |
+          nix flake update concord-src
+          nix flake check --all-systems --no-build --no-update-lock-file
+
+      - name: Publish the update PR
+        if: steps.update.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONCORD_TAG: ${{ steps.update.outputs.tag }}
+        run: |
+          branch=bump/concord
+          ref="refs/heads/$branch"
+          title="Update Concord to $CONCORD_TAG"
+          body="$RUNNER_TEMP/concord-update.md"
+
+          git config --local user.name 'github-actions[bot]'
+          git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add flake.nix flake.lock README.md
+          git commit -m "$title"
+
+          pr=$(gh pr list --base main --head "$branch" --state open --json number --jq '.[0].number // empty')
+          remote_ref=$(git ls-remote origin "$ref")
+          expected=""
+          if [[ -n "$remote_ref" ]]; then
+            git fetch --depth=1 origin "$ref"
+            expected=$(git rev-parse FETCH_HEAD)
+          fi
+
+          if [[ -z "$expected" ]] || ! git diff --quiet "$expected" HEAD; then
+            git push --force-with-lease="$ref:$expected" origin "HEAD:$ref"
+          elif [[ -n "$pr" ]]; then
+            echo "PR #$pr already proposes this update."
+            exit 0
+          fi
+
+          if [[ -n "$pr" ]]; then
+            gh pr edit "$pr" --title "$title" --body-file "$body"
+          else
+            gh pr create --base main --head "$branch" --title "$title" --body-file "$body"
+          fi
