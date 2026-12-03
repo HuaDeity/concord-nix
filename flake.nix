@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     concord-src = {
-      url = "github:concord-net/concord/0a3bd247f9f82188a1069ca13d54ffefd8635901";
+      url = "github:concord-net/concord/main";
       flake = false;
     };
   };
@@ -31,6 +31,7 @@
             cargoBuildFlags = [ "-p" "concord-desktop" ];
             dontUseCmakeConfigure = true;
             dontUseNinjaBuild = true;
+            dontUseNinjaCheck = true;
             dontUseNinjaInstall = true;
             dontCargoUseSystemLibs = true;
             nativeBuildInputs = with pkgs; [
@@ -50,8 +51,8 @@
               cp ${caBundle} assets/ca-certificates.crt
             '';
 
-            # The upstream integration suite starts services and downloads fixtures.
-            doCheck = false;
+            # These CLI tests use temporary files and loopback connections.
+            cargoTestFlags = [ "-p" "concord-desktop" "--test" "standalone" ];
             doInstallCheck = true;
             installCheckPhase = ''
               runHook preInstallCheck
