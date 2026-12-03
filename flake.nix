@@ -11,7 +11,7 @@
 
   outputs = { nixpkgs, concord-src, ... }:
     let
-      systems = [ "x86_64-linux" "aarch64-linux" ];
+      systems = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
     in {
       packages = nixpkgs.lib.genAttrs systems (system:
         let
@@ -61,6 +61,9 @@
               mainProgram = "concord";
               platforms = systems;
             };
+          } // nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
+            # The standalone proxy test binds a localhost socket.
+            __darwinAllowLocalNetworking = true;
           });
         in {
           inherit concord;
