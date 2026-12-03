@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     concord-src = {
-      url = "github:concord-net/concord/main";
+      url = "github:concord-net/concord/v0.1.0-pre.1";
       flake = false;
     };
   };
@@ -25,7 +25,7 @@
           };
           concord = rustPlatform.buildRustPackage {
             pname = "concord-proxy";
-            version = "0.1.0-pre-2026-11-29";
+            version = "0.1.0-pre.1";
             src = concord-src;
             cargoLock.lockFile = "${concord-src}/Cargo.lock";
             cargoBuildFlags = [ "-p" "concord-desktop" ];

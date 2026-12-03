@@ -1,8 +1,6 @@
 # Concord for Nix
 
-This flake builds the standalone [Concord proxy core](https://github.com/concord-net/concord) from a pinned source revision with its upstream Rust version and Cargo lockfile. It packages the `concord` command for x86-64 and ARM64 Linux.
-
-The source input tracks Concord's `main` branch, with each build pinned by `flake.lock`. To update, run `nix flake update concord-src`, set `version` to match the new snapshot, and build the package to run the upstream standalone CLI tests.
+This flake builds the standalone [Concord proxy core v0.1.0-pre.1](https://github.com/concord-net/concord/tree/v0.1.0-pre.1) with its upstream Rust version and Cargo lockfile. `flake.lock` records the exact revision of the tag. The build runs Concord's standalone CLI tests and packages the `concord` command for x86-64 and ARM64 Linux.
 
 ## Run
 
