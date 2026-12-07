@@ -35,10 +35,15 @@ jobs:
           extra_nix_config: |
             access-tokens = github.com=${{ github.token }}
 
-      - name: Update and check the flake lock
+      - name: Update and check the package
         if: steps.update.outputs.tag != ''
+        env:
+          CONCORD_TAG: ${{ steps.update.outputs.tag }}
         run: |
-          nix flake update concord-src
+          git config --local user.name 'github-actions[bot]'
+          git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+          nix run nixpkgs#nix-update -- --flake --commit --version "${CONCORD_TAG#v}" concord
           nix flake check --all-systems --no-build --no-update-lock-file
 
       - name: Publish the update PR
@@ -51,11 +56,6 @@ jobs:
           ref="refs/heads/$branch"
           title="Update Concord to $CONCORD_TAG"
           body="$RUNNER_TEMP/concord-update.md"
-
-          git config --local user.name 'github-actions[bot]'
-          git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add flake.nix flake.lock README.md
-          git commit -m "$title"
 
           pr=$(gh pr list --base main --head "$branch" --state open --json number --jq '.[0].number // empty')
           remote_ref=$(git ls-remote origin "$ref")

@@ -1,4 +1,3 @@
-import json
 import os
 from pathlib import Path
 import re
@@ -43,15 +42,12 @@ def upstream_file(tag, path):
         raise
 
 
-def replace_once(text, before, after):
-    if text.count(before) != 1:
-        raise ValueError(f"Expected exactly one occurrence of {before!r}")
-    return text.replace(before, after, 1)
-
-
 def main():
-    lock = json.loads(Path("flake.lock").read_text())
-    current = lock["nodes"]["concord-src"]["original"]["ref"]
+    package = Path("pkgs/concord.nix").read_text()
+    version = re.search(r'^  version = "([^"]+)";$', package, re.MULTILINE)
+    if version is None:
+        raise ValueError("Could not find the current version in pkgs/concord.nix")
+    current = f"v{version[1]}"
     current_key = version_key(current)
     if current_key is None:
         raise ValueError(f"Invalid current Concord version tag: {current}")
@@ -69,22 +65,6 @@ def main():
         print(f"No Concord tag is newer than {current}.")
         return
 
-    flake = Path("flake.nix")
-    updated_flake = replace_once(
-        flake.read_text(),
-        f'url = "github:{UPSTREAM}/{current}";',
-        f'url = "github:{UPSTREAM}/{latest}";',
-    )
-    updated_flake = replace_once(
-        updated_flake, f'version = "{current[1:]}";', f'version = "{latest[1:]}";'
-    )
-    readme = Path("README.md")
-    updated_readme = replace_once(
-        readme.read_text(),
-        f" {current}](https://github.com/{UPSTREAM}/tree/{current})",
-        f" {latest}](https://github.com/{UPSTREAM}/tree/{latest})",
-    )
-
     body = [
         f"Updates Concord from `{current}` to `{latest}`.",
         f"[Upstream changes](https://github.com/{UPSTREAM}/compare/{quote(current)}...{quote(latest)})",
@@ -98,8 +78,6 @@ def main():
     if review:
         body.extend(["", "Upstream build requirements to review", "", *review])
 
-    flake.write_text(updated_flake)
-    readme.write_text(updated_readme)
     Path(os.environ["RUNNER_TEMP"], "concord-update.md").write_text("\n".join(body) + "\n")
     with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
         output.write(f"tag={latest}\n")
