@@ -3,6 +3,13 @@
 
   inputs.nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";
 
+  nixConfig = {
+    extra-substituters = [ "https://huadeity.cachix.org" ];
+    extra-trusted-public-keys = [
+      "huadeity.cachix.org-1:p5RSl+yBzqtjWQZI3gRpvSd7nZXjtscNVAtb1nDo1As="
+    ];
+  };
+
   outputs = { nixpkgs, ... }:
     let
       systems = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
