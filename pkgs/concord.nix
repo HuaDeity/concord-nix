@@ -31,8 +31,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     hash = "sha256-tpYOSdODV6BVSOmTL2+f8F3wuyEE2vY0mGsOpRjQHk4=";
   };
 
-  # nix-update refreshes this copy of upstream's lockfile with the source.
-  cargoLock.lockFile = ./concord-Cargo.lock;
+  cargoHash = "sha256-UsRuWftmHXZmGs2wnIgMytsTVInpvR9p/KZgYzEt32c=";
   cargoBuildFlags = [ "--locked" "-p" "concord-desktop" ];
 
   # Build AWS-LC from the crate's bundled source as upstream does.
