@@ -22,3 +22,16 @@ Validate a profile with `nix run github:HuaDeity/concord-nix -- -t -c ./config.y
 ## Install
 
 Run `nix profile install github:HuaDeity/concord-nix`, or use `packages.<system>.concord` from this flake as an input in a Nix configuration. Flakes and the Nix command must be enabled.
+
+## NixOS service
+
+Add `inputs.concord.url = "github:HuaDeity/concord-nix";` to your flake and include `inputs.concord.nixosModules.default` in your NixOS host's module list.
+
+```nix
+services.concord = {
+  enable = true;
+  configFile = "/run/secrets/concord.yaml";
+};
+```
+
+Point `configFile` at a native Concord YAML profile. Use a quoted path to keep a profile containing credentials out of the Nix store. The service runs as an unprivileged user and keeps its working profile, provider caches, and geodata in `/var/lib/concord`. Restart `concord.service` after editing the source profile.

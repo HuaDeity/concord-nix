@@ -10,7 +10,7 @@
     ];
   };
 
-  outputs = { nixpkgs, ... }:
+  outputs = { self, nixpkgs, ... }:
     let
       systems = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
     in {
@@ -22,5 +22,12 @@
           inherit concord;
           default = concord;
         });
+
+      nixosModules.default = import ./modules/concord.nix self;
+
+      checks.x86_64-linux.concord-service = import ./tests/concord-service.nix {
+        pkgs = nixpkgs.legacyPackages.x86_64-linux;
+        concordModule = self.nixosModules.default;
+      };
     };
 }
