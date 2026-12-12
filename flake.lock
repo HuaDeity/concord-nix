@@ -1,5 +1,22 @@
 {
   "nodes": {
+    "concord-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797005396,
+        "narHash": "sha256-wWU77ce5hNWaAEfasLDm6qmhGNO8i2LlTXJSc5XAvKM=",
+        "owner": "concord-net",
+        "repo": "concord",
+        "rev": "b7828ab388e230a3cb85219d937a35a52be93cb7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "concord-net",
+        "ref": "main",
+        "repo": "concord",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1796087880,
@@ -15,6 +32,7 @@
     },
     "root": {
       "inputs": {
+        "concord-src": "concord-src",
         "nixpkgs": "nixpkgs"
       }
     }

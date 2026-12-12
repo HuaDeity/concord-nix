@@ -3,6 +3,11 @@
 
   inputs.nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";
 
+  inputs.concord-src = {
+    url = "github:concord-net/concord/main";
+    flake = false;
+  };
+
   nixConfig = {
     extra-substituters = [ "https://huadeity.cachix.org" ];
     extra-trusted-public-keys = [
@@ -10,14 +15,14 @@
     ];
   };
 
-  outputs = { self, nixpkgs, ... }:
+  outputs = { self, nixpkgs, concord-src, ... }:
     let
       systems = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
     in {
       packages = nixpkgs.lib.genAttrs systems (system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          concord = pkgs.callPackage ./pkgs/concord.nix { inherit systems; };
+          concord = pkgs.callPackage ./pkgs/concord.nix { inherit systems concord-src; };
         in {
           inherit concord;
           default = concord;

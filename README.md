@@ -1,6 +1,20 @@
 # Concord for Nix
 
-This flake builds the standalone [Concord proxy core](https://github.com/concord-net/concord) with its upstream Rust version and Cargo lockfile. [The package definition](pkgs/concord.nix) pins a commit from Concord’s `main` branch. The [update workflow](.github/workflows/update.yml) runs weekly or on demand and opens a pull request with the new revision and hashes. Builds use the pinned snapshot until the update is merged. The build runs Concord's standalone CLI tests and packages the `concord` command for x86-64 Linux, ARM64 Linux, and Apple Silicon macOS.
+This flake builds the standalone [Concord proxy core](https://github.com/concord-net/concord) with its upstream Rust toolchain and Cargo lockfile. It runs Concord's standalone CLI tests and packages the `concord` command for x86-64 Linux, ARM64 Linux, and Apple Silicon macOS.
+
+## Nightly and release builds
+
+The default branch tracks Concord’s `main`. [flake.lock](flake.lock) pins the source and Nixpkgs. The package version is the short Concord commit ID.
+
+The [nightly workflow](.github/workflows/update.yml) runs at 00:00 UTC or on demand. It opens or refreshes a pull request when either input changes. Automatic merging requires all three native builds and the x86-64 NixOS service test to pass. Changes to the upstream Rust toolchain or CA bundle action require manual review. After merging, CI publishes the builds to Cachix.
+
+If your flake names this input `concord`, run `nix flake update concord` in your own project to pick up a new snapshot. To test another upstream revision without changing your lock file, run this in a checkout of this repository.
+
+```sh
+nix build .#concord --override-input concord-src github:concord-net/concord/main
+```
+
+The [release branch](https://github.com/HuaDeity/concord-nix/tree/release) preserves the tag-based package at `v0.1.0-pre.1`. Use `github:HuaDeity/concord-nix/release` for that snapshot. The nightly workflow leaves it unchanged.
 
 ## Run
 

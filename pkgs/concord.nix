@@ -1,7 +1,7 @@
 {
   lib,
   stdenv,
-  fetchFromGitHub,
+  concord-src,
   fetchurl,
   makeRustPlatform,
   rustPackages_1_100,
@@ -11,7 +11,7 @@
 }:
 
 let
-  # Concord requires Rust 1.100. This Nixpkgs pin defaults to 1.99.
+  # Concord requires Rust 1.100. Keep the toolchain aligned with upstream.
   rustPlatform = makeRustPlatform {
     inherit (rustPackages_1_100) cargo rustc;
   };
@@ -22,16 +22,10 @@ let
 in
 rustPlatform.buildRustPackage ({
   pname = "concord-proxy";
-  version = "0.1.0-pre.1-unstable-2026-12-11";
+  version = concord-src.shortRev or "dirty";
+  src = concord-src;
 
-  src = fetchFromGitHub {
-    owner = "concord-net";
-    repo = "concord";
-    rev = "b7828ab388e230a3cb85219d937a35a52be93cb7";
-    hash = "sha256-wWU77ce5hNWaAEfasLDm6qmhGNO8i2LlTXJSc5XAvKM=";
-  };
-
-  cargoHash = "sha256-d9IVd/yDeq2jLeI7fewu5GvAY07vuz89CGGzTNHAsXo=";
+  cargoLock.lockFile = "${concord-src}/Cargo.lock";
   cargoBuildFlags = [ "--locked" "-p" "concord-desktop" ];
 
   # Build AWS-LC from the crate's bundled source as upstream does.

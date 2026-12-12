@@ -2,90 +2,107 @@ name: Update Concord
 
 on:
   schedule:
-    - cron: "0 0 * * 1"
+    - cron: "0 0 * * *"
   workflow_dispatch:
 
 concurrency:
   group: update-concord
 
 permissions:
-  contents: write
-  pull-requests: write
-
-defaults:
-  run:
-    shell: bash
+  contents: read
 
 jobs:
   update:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      revision: ${{ steps.update.outputs.revision }}
+      pr: ${{ steps.update.outputs.pr }}
+      review: ${{ steps.update.outputs.review }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: main
-
       - uses: cachix/install-nix-action@v32
         with:
           extra_nix_config: |
             access-tokens = github.com=${{ github.token }}
 
-      - name: Update from Concord main
+      - name: Refresh the nightly lock file
         id: update
-        run: |
-          git config --local user.name 'github-actions[bot]'
-          git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
-
-          old=$(nix eval --raw .#concord.src.rev)
-          nix run nixpkgs#nix-update -- --flake --commit --version=branch=main concord
-          new=$(nix eval --raw .#concord.src.rev)
-          if [[ "$old" == "$new" ]]; then
-            echo "Already at $new."
-            exit 0
-          fi
-          nix flake check --all-systems --no-build --no-update-lock-file
-          echo "old=$old" >> "$GITHUB_OUTPUT"
-          echo "new=$new" >> "$GITHUB_OUTPUT"
-
-      - name: Publish the update PR
-        if: steps.update.outputs.new != ''
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          OLD: ${{ steps.update.outputs.old }}
-          NEW: ${{ steps.update.outputs.new }}
         run: |
-          branch=bump/concord
-          ref="refs/heads/$branch"
-          title="Update Concord to main at ${NEW:0:12}"
-          body="$RUNNER_TEMP/concord-update.md"
-          upstream=concord-net/concord
-          echo "[Upstream changes](https://github.com/$upstream/compare/$OLD...$NEW)" > "$body"
-
-          for path in rust-toolchain.toml .github/actions/ca-bundle/action.yml; do
-            before=$(gh api "repos/$upstream/contents/$path?ref=$OLD" --jq .sha || true)
-            after=$(gh api "repos/$upstream/contents/$path?ref=$NEW" --jq .sha || true)
-            if [[ -z "$before" || -z "$after" || "$before" != "$after" ]]; then
-              echo "- Review [$path](https://github.com/$upstream/blob/$NEW/$path) before merging." >> "$body"
-            fi
-          done
-
-          pr=$(gh pr list --base main --head "$branch" --state open --json number --jq '.[0].number // empty')
-          remote_ref=$(git ls-remote origin "$ref")
-          expected=""
-          if [[ -n "$remote_ref" ]]; then
-            git fetch --depth=1 origin "$ref"
-            expected=$(git rev-parse FETCH_HEAD)
-          fi
-
-          if [[ -z "$expected" ]] || ! git diff --quiet "$expected" HEAD; then
-            git push --force-with-lease="$ref:$expected" origin "HEAD:$ref"
-          elif [[ -n "$pr" ]]; then
-            echo "PR #$pr already proposes this update."
+          old=$(jq -r '.nodes["concord-src"].locked.rev' flake.lock)
+          nix flake update
+          if git diff --quiet -- flake.lock; then
+            echo "All inputs are current."
             exit 0
           fi
+          new=$(jq -r '.nodes["concord-src"].locked.rev' flake.lock)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "flake.lock: update nightly inputs" -- flake.lock
 
+          branch=bump/concord
+          ref="refs/heads/$branch"
+          expected=$(git ls-remote origin "$ref" | cut -f1)
+          git push --force-with-lease="$ref:$expected" origin "HEAD:$ref"
+
+          body="$RUNNER_TEMP/concord-update.md"
+          upstream=concord-net/concord
+          title="Update nightly inputs (Concord ${new:0:7})"
+          echo "Refresh the locked flake inputs." > "$body"
+          if [[ "$old" != "$new" ]]; then
+            echo "[Concord changes](https://github.com/$upstream/compare/$old...$new)" >> "$body"
+            for path in rust-toolchain.toml .github/actions/ca-bundle/action.yml; do
+              before=$(gh api "repos/$upstream/contents/$path?ref=$old" --jq .sha || true)
+              after=$(gh api "repos/$upstream/contents/$path?ref=$new" --jq .sha || true)
+              if [[ -z "$before" || -z "$after" || "$before" != "$after" ]]; then
+                echo "- Review [$path](https://github.com/$upstream/blob/$new/$path) before merging." >> "$body"
+                echo "review=true" >> "$GITHUB_OUTPUT"
+              fi
+            done
+          fi
+
+          pr=$(gh pr list --base main --head "$branch" --state open --json number --jq '.[0].number // empty')
           if [[ -n "$pr" ]]; then
             gh pr edit "$pr" --title "$title" --body-file "$body"
           else
-            gh pr create --base main --head "$branch" --title "$title" --body-file "$body"
+            url=$(gh pr create --base main --head "$branch" --title "$title" --body-file "$body")
+            pr=${url##*/}
           fi
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: update
+    if: needs.update.outputs.revision != ''
+    uses: ./.github/workflows/ci.yml
+    with:
+      revision: ${{ needs.update.outputs.revision }}
+
+  merge:
+    needs: [update, check]
+    if: needs.update.outputs.review != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - name: Merge the tested revision and publish the cache
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ needs.update.outputs.pr }}
+          REVISION: ${{ needs.update.outputs.revision }}
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$repo/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "$repo/pulls/$PR" --jq .base.ref)" = main
+          gh api --method PUT "$repo/pulls/$PR/merge" -f sha="$REVISION" -f merge_method=rebase
+          # Merges made with GITHUB_TOKEN do not trigger push workflows.
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref main
