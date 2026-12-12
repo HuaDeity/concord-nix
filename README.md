@@ -1,6 +1,6 @@
 # Concord for Nix
 
-This flake builds the standalone [Concord proxy core](https://github.com/concord-net/concord) with its upstream Rust version and Cargo lockfile. [The package definition](pkgs/concord.nix) pins a Concord tag by its content hash. The build runs Concord's standalone CLI tests and packages the `concord` command for x86-64 Linux, ARM64 Linux, and Apple Silicon macOS.
+This flake builds the standalone [Concord proxy core](https://github.com/concord-net/concord) with its upstream Rust version and Cargo lockfile. [The package definition](pkgs/concord.nix) pins a commit from Concord’s `main` branch. The [update workflow](.github/workflows/update.yml) runs weekly or on demand and opens a pull request with the new revision and hashes. Builds use the pinned snapshot until the update is merged. The build runs Concord's standalone CLI tests and packages the `concord` command for x86-64 Linux, ARM64 Linux, and Apple Silicon macOS.
 
 ## Run
 

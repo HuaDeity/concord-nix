@@ -25,37 +25,49 @@ jobs:
         with:
           ref: main
 
-      - name: Check for a newer Concord tag
-        id: update
-        run: python3 .github/scripts/update-concord.py
-
       - uses: cachix/install-nix-action@v32
-        if: steps.update.outputs.tag != ''
         with:
           extra_nix_config: |
             access-tokens = github.com=${{ github.token }}
 
-      - name: Update and check the package
-        if: steps.update.outputs.tag != ''
-        env:
-          CONCORD_TAG: ${{ steps.update.outputs.tag }}
+      - name: Update from Concord main
+        id: update
         run: |
           git config --local user.name 'github-actions[bot]'
           git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
-          nix run nixpkgs#nix-update -- --flake --commit --version "${CONCORD_TAG#v}" concord
+          old=$(nix eval --raw .#concord.src.rev)
+          nix run nixpkgs#nix-update -- --flake --commit --version=branch=main concord
+          new=$(nix eval --raw .#concord.src.rev)
+          if [[ "$old" == "$new" ]]; then
+            echo "Already at $new."
+            exit 0
+          fi
           nix flake check --all-systems --no-build --no-update-lock-file
+          echo "old=$old" >> "$GITHUB_OUTPUT"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
 
       - name: Publish the update PR
-        if: steps.update.outputs.tag != ''
+        if: steps.update.outputs.new != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          CONCORD_TAG: ${{ steps.update.outputs.tag }}
+          OLD: ${{ steps.update.outputs.old }}
+          NEW: ${{ steps.update.outputs.new }}
         run: |
           branch=bump/concord
           ref="refs/heads/$branch"
-          title="Update Concord to $CONCORD_TAG"
+          title="Update Concord to main at ${NEW:0:12}"
           body="$RUNNER_TEMP/concord-update.md"
+          upstream=concord-net/concord
+          echo "[Upstream changes](https://github.com/$upstream/compare/$OLD...$NEW)" > "$body"
+
+          for path in rust-toolchain.toml .github/actions/ca-bundle/action.yml; do
+            before=$(gh api "repos/$upstream/contents/$path?ref=$OLD" --jq .sha || true)
+            after=$(gh api "repos/$upstream/contents/$path?ref=$NEW" --jq .sha || true)
+            if [[ -z "$before" || -z "$after" || "$before" != "$after" ]]; then
+              echo "- Review [$path](https://github.com/$upstream/blob/$NEW/$path) before merging." >> "$body"
+            fi
+          done
 
           pr=$(gh pr list --base main --head "$branch" --state open --json number --jq '.[0].number // empty')
           remote_ref=$(git ls-remote origin "$ref")
