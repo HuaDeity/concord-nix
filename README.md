@@ -36,4 +36,28 @@ services.concord = {
 
 Use a quoted runtime path for a private Concord YAML profile to keep credentials out of the Nix store. The file can be readable only by root. Systemd loads it at startup, so restart `concord.service` after editing the source file. A SIGHUP alone would reread the old snapshot.
 
-The service runs as a dynamic user and stores its working profile, provider caches and geodata in `/var/lib/concord`. It grants no extra network capabilities. Ordinary HTTP and SOCKS listeners such as port 7890 work without them. TUN and privileged ports may require additional permissions.
+The service runs as a dynamic user and stores its working profile, provider caches and geodata in `/var/lib/concord`. Ordinary HTTP and SOCKS listeners such as port 7890 need no extra privileges.
+
+### Optional TUN mode
+
+Add this setting to your NixOS configuration to let Concord create a TUN interface and manage routes.
+
+```nix
+services.concord.tunMode = true;
+```
+
+Enable TUN in the YAML profile supplied to `configFile`.
+
+```yaml
+tun:
+  device: tun-concord
+  enable: true
+  auto-route: true
+  auto-detect-interface: true
+```
+
+The NixOS option defaults to `false`. Enabling it grants `CAP_NET_ADMIN` to the service, which allows changes to host networking. Only use a trusted profile. The YAML controls routing and DNS. Automatic routing can redirect traffic across the system. To return to ordinary proxy mode, disable TUN in the profile and turn off `tunMode`.
+
+If `services.resolved.enable` is already set, TUN mode also enables Polkit by default. A rule lets the Concord service set per-link DNS servers, domains and the default DNS route, and revert those settings on shutdown. The module does not enable systemd-resolved itself.
+
+The example uses a name starting with `tun` because NixOS’s default dhcpcd configuration ignores `tun*` devices. This prevents DHCP from clearing the TUN interface’s DNS routing domain.
