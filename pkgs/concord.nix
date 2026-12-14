@@ -3,7 +3,6 @@
   stdenv,
   fetchFromGitHub,
   fetchurl,
-  makeRustPlatform,
   rustPackages_1_100,
   cmake,
   gitMinimal,
@@ -12,9 +11,7 @@
 
 let
   # Concord requires Rust 1.100. This Nixpkgs pin defaults to 1.99.
-  rustPlatform = makeRustPlatform {
-    inherit (rustPackages_1_100) cargo rustc;
-  };
+  inherit (rustPackages_1_100) rustPlatform;
   caBundle = fetchurl {
     url = "https://curl.se/ca/cacert-2026-09-25.pem";
     hash = "sha256-pBtdNWrql6Up/ifg9zFtL52UbXWSdHbPnPG5BjfQBQU=";
