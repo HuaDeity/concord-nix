@@ -3,7 +3,6 @@
   stdenv,
   concord-src,
   fetchurl,
-  makeRustPlatform,
   rustPackages_1_100,
   cmake,
   gitMinimal,
@@ -15,9 +14,7 @@
 
 let
   # Concord requires Rust 1.100. Keep the toolchain aligned with upstream.
-  rustPlatform = makeRustPlatform {
-    inherit (rustPackages_1_100) cargo rustc;
-  };
+  inherit (rustPackages_1_100) rustPlatform;
   tsnet = callPackage ./tsnet.nix { inherit concord-src; };
   caBundle = fetchurl {
     url = "https://curl.se/ca/cacert-2026-09-25.pem";
