@@ -26,6 +26,8 @@
         in {
           inherit concord;
           default = concord;
+        } // nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          concord-tsnet = concord.tsnet;
         });
 
       nixosModules.default = import ./modules/concord.nix self;

@@ -8,6 +8,9 @@
   cmake,
   gitMinimal,
   systems,
+  productName ? null,
+  withTsnet ? false,
+  callPackage,
 }:
 
 let
@@ -15,6 +18,7 @@ let
   rustPlatform = makeRustPlatform {
     inherit (rustPackages_1_100) cargo rustc;
   };
+  tsnet = callPackage ./tsnet.nix { inherit concord-src; };
   caBundle = fetchurl {
     url = "https://curl.se/ca/cacert-2026-09-25.pem";
     hash = "sha256-pBtdNWrql6Up/ifg9zFtL52UbXWSdHbPnPG5BjfQBQU=";
@@ -30,7 +34,12 @@ rustPlatform.buildRustPackage ({
 
   # Build AWS-LC from the crate's bundled source as upstream does.
   dontCargoUseSystemLibs = true;
-  env.AWS_LC_SYS_USE_SYSTEM = "0";
+  env = { AWS_LC_SYS_USE_SYSTEM = "0"; }
+    // lib.optionalAttrs (productName != null) { CONCORD_PRODUCT_NAME = productName; };
+
+  passthru = { inherit caBundle; } // lib.optionalAttrs stdenv.hostPlatform.isLinux {
+    inherit tsnet;
+  };
 
   # The BoringSSL build script uses CMake, Git, and bindgen.
   nativeBuildInputs = [
@@ -58,6 +67,10 @@ rustPlatform.buildRustPackage ({
     mainProgram = "concord";
     platforms = systems;
   };
+} // lib.optionalAttrs withTsnet {
+  preBuild = ''
+    export CONCORD_TSNET_SHA256="$(sha256sum ${tsnet}/lib/libconcord_tsnet.so | cut -d ' ' -f1)"
+  '';
 } // lib.optionalAttrs stdenv.hostPlatform.isDarwin {
   # The standalone proxy test binds a localhost socket.
   __darwinAllowLocalNetworking = true;

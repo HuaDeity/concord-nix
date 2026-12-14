@@ -16,6 +16,14 @@ nix build .#concord --override-input concord-src github:concord-net/concord/main
 
 The [release branch](https://github.com/HuaDeity/concord-nix/tree/release) preserves the tag-based package at `v0.1.0-pre.1`. Use `github:HuaDeity/concord-nix/release` for that snapshot. The nightly workflow leaves it unchanged.
 
+## Linux desktop integrations
+
+Build the Tailscale shared library with `nix build .#concord-tsnet`. For a desktop client, use
+`concord.override { productName = "FlClash"; withTsnet = true; }` to embed the library hash.
+Bundle the matching `core.tsnet/lib/libconcord_tsnet.so` alongside the resulting core, where
+`core` is the overridden package. The standalone build keeps its upstream defaults.
+When updating Concord, check the Go version and vendor hash in [tsnet.nix](pkgs/tsnet.nix).
+
 ## Run
 
 ```sh
