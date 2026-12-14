@@ -34,4 +34,6 @@ services.concord = {
 };
 ```
 
-Point `configFile` at a native Concord YAML profile. Use a quoted path to keep a profile containing credentials out of the Nix store. The service runs as an unprivileged user and keeps its working profile, provider caches, and geodata in `/var/lib/concord`. Restart `concord.service` after editing the source profile.
+Use a quoted runtime path for a private Concord YAML profile to keep credentials out of the Nix store. The file can be readable only by root. Systemd loads it at startup, so restart `concord.service` after editing the source file. A SIGHUP alone would reread the old snapshot.
+
+The service runs as a dynamic user and stores its working profile, provider caches and geodata in `/var/lib/concord`. It grants no extra network capabilities. Ordinary HTTP and SOCKS listeners such as port 7890 work without them. TUN and privileged ports may require additional permissions.

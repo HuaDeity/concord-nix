@@ -8,16 +8,14 @@ self:
 
 let
   cfg = config.services.concord;
+  system = pkgs.stdenv.hostPlatform.system;
 in
 {
   options.services.concord = {
     enable = lib.mkEnableOption "the Concord proxy service";
 
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = self.packages.${pkgs.stdenv.hostPlatform.system}.concord;
-      defaultText = lib.literalExpression "inputs.concord.packages.\${pkgs.stdenv.hostPlatform.system}.concord";
-      description = "Concord package to run.";
+    package = lib.mkPackageOption self.packages.${system} "concord" {
+      pkgsText = "inputs.concord.packages.${system}";
     };
 
     configFile = lib.mkOption {
