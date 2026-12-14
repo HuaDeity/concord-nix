@@ -8,16 +8,14 @@ self:
 
 let
   cfg = config.services.concord;
+  system = pkgs.stdenv.hostPlatform.system;
 in
 {
   options.services.concord = {
     enable = lib.mkEnableOption "the Concord proxy service";
 
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = self.packages.${pkgs.stdenv.hostPlatform.system}.concord;
-      defaultText = lib.literalExpression "inputs.concord.packages.\${pkgs.stdenv.hostPlatform.system}.concord";
-      description = "Concord package to run.";
+    package = lib.mkPackageOption self.packages.${system} "concord" {
+      pkgsText = "inputs.concord.packages.${system}";
     };
 
     configFile = lib.mkOption {
@@ -39,16 +37,11 @@ in
 
       serviceConfig = {
         DynamicUser = true;
-        RuntimeDirectory = "concord";
-        RuntimeDirectoryMode = "0700";
         StateDirectory = "concord";
         StateDirectoryMode = "0700";
         UMask = "0077";
         LoadCredential = "profile.yaml:${cfg.configFile}";
-
-        # Concord preserves the source mode when copying its working profile.
-        ExecStartPre = "${lib.getExe' pkgs.coreutils "install"} -m 0600 %d/profile.yaml \${RUNTIME_DIRECTORY}/profile.yaml";
-        ExecStart = "${lib.getExe cfg.package} run -c \${RUNTIME_DIRECTORY}/profile.yaml -d \${STATE_DIRECTORY}";
+        ExecStart = "${lib.getExe cfg.package} run -c %d/profile.yaml -d \${STATE_DIRECTORY}";
       };
     };
   };
