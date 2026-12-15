@@ -21,7 +21,7 @@ in
   version = concord-src.shortRev or "dirty";
   meta.platforms = [ "x86_64-linux" "aarch64-linux" ];
   modRoot = "crates/tsnet/go";
-  vendorHash = "sha256-ZMNwPe3+O+kv2TGuhNFFIfxE/nGkzRmakNl0l9KVuuU=";
+  vendorHash = "sha256-2W893GAgI+5rIuS+hetBhY9vzkMVoRgl67eAbywpE00=";
   buildPhase = ''
     runHook preBuild
     bash build.sh linux ${go.GOARCH} "$TMPDIR/lib"
