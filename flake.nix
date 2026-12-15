@@ -24,6 +24,7 @@
         });
 
       nixosModules.default = import ./modules/concord.nix self;
+      homeManagerModules.default = import ./modules/home-manager.nix self;
 
       checks.x86_64-linux.concord-service = import ./tests/concord-service.nix {
         pkgs = nixpkgs.legacyPackages.x86_64-linux;
