@@ -1,0 +1,98 @@
+name: Update Concord releases
+
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/release.yml]
+
+concurrency:
+  group: update-release
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      base: ${{ steps.checkout.outputs.commit }}
+      revision: ${{ steps.pr.outputs.pull-request-head-sha }}
+      pr: ${{ steps.pr.outputs.pull-request-number }}
+      review: ${{ steps.tag.outputs.review }}
+    steps:
+      - uses: actions/checkout@v7
+        id: checkout
+        with:
+          ref: release
+          persist-credentials: false
+
+      - name: Check for a newer Concord tag
+        id: tag
+        run: python3 .github/scripts/update-concord.py
+
+      - uses: cachix/install-nix-action@v32
+        if: steps.tag.outputs.tag != ''
+        with:
+          extra_nix_config: |
+            access-tokens = github.com=${{ github.token }}
+
+      - name: Refresh the tagged source and dependencies
+        if: steps.tag.outputs.tag != ''
+        shell: bash
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          nix run nixpkgs#nix-update -- --flake --version "${TAG#v}" concord
+          test "$(nix eval --raw .#concord.version)" = "${TAG#v}"
+          cp "$RUNNER_TEMP/concord-update.md" "$RUNNER_TEMP/body.md"
+
+      - uses: peter-evans/create-pull-request@v8
+        id: pr
+        if: steps.tag.outputs.tag != ''
+        with:
+          base: release
+          branch: bump/concord-release
+          title: Update Concord to ${{ steps.tag.outputs.tag }}
+          commit-message: Update Concord to ${{ steps.tag.outputs.tag }}
+          body-path: ${{ runner.temp }}/body.md
+          add-paths: |
+            pkgs/concord.nix
+
+  check:
+    needs: update
+    if: needs.update.outputs.pr != '' && needs.update.outputs.revision != ''
+    uses: HuaDeity/concord-nix/.github/workflows/ci.yml@release
+    with:
+      revision: ${{ needs.update.outputs.revision }}
+
+  merge:
+    needs: [update, check]
+    if: needs.update.outputs.review != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - name: Merge the tested revision and publish the cache
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ needs.update.outputs.base }}
+          PR: ${{ needs.update.outputs.pr }}
+          REVISION: ${{ needs.update.outputs.revision }}
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$repo/commits/release" --jq .sha)" = "$BASE"
+          test "$(gh api "$repo/pulls/$PR" --jq .base.ref)" = release
+          gh api --method PUT "$repo/pulls/$PR/merge" -f sha="$REVISION" -f merge_method=rebase
+          # Merges made with GITHUB_TOKEN do not trigger push workflows.
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref release
