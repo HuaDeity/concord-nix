@@ -1,6 +1,9 @@
 name: Update Concord
 
 on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/update.yml]
   schedule:
     - cron: "0 0 * * *"
   workflow_dispatch:
@@ -29,7 +32,7 @@ jobs:
           extra_nix_config: |
             access-tokens = github.com=${{ github.token }}
 
-      - name: Refresh the nightly lock file
+      - name: Refresh the nightly inputs and tsnet dependencies
         id: update
         shell: bash
         env:
@@ -42,9 +45,24 @@ jobs:
             exit 0
           fi
           new=$(jq -r '.nodes["concord-src"].locked.rev' flake.lock)
+          # The local Tailscale replacement can change without a go.sum change.
+          modules=(nix build --no-link --no-update-lock-file .#concord-tsnet.goModules)
+          log="$RUNNER_TEMP/tsnet.log"
+          if ! "${modules[@]}" 2>"$log"; then
+            cat "$log" >&2
+            hash=$(awk '
+              /error: hash mismatch in fixed-output derivation .*concord-tsnet-[[:xdigit:]]+-go-modules[.]drv/ {
+                if (getline && $1 == "specified:" && getline && $1 == "got:") print $2
+              }
+            ' "$log")
+            [[ $hash =~ ^sha256-[A-Za-z0-9+/]{43}=$ ]] || exit 1
+            sed -i -E "s|^  vendorHash = \"[^\"]+\";|  vendorHash = \"$hash\";|" pkgs/tsnet.nix
+            "${modules[@]}"
+          fi
+
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "flake.lock: update nightly inputs" -- flake.lock
+          git commit -m "Update nightly inputs and tsnet dependencies" -- flake.lock pkgs/tsnet.nix
 
           branch=bump/concord
           ref="refs/heads/$branch"
@@ -54,7 +72,7 @@ jobs:
           body="$RUNNER_TEMP/concord-update.md"
           upstream=concord-net/concord
           title="Update nightly inputs (Concord ${new:0:7})"
-          echo "Refresh the locked flake inputs." > "$body"
+          echo "Refresh the locked flake inputs and verify the tsnet vendor hash." > "$body"
           if [[ "$old" != "$new" ]]; then
             echo "[Concord changes](https://github.com/$upstream/compare/$old...$new)" >> "$body"
             for path in rust-toolchain.toml .github/actions/ca-bundle/action.yml; do
