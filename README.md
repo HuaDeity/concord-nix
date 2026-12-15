@@ -45,6 +45,24 @@ Validate a profile with `nix run github:HuaDeity/concord-nix -- -t -c ./config.y
 
 Run `nix profile install github:HuaDeity/concord-nix`, or use `packages.<system>.concord` from this flake as an input in a Nix configuration. Flakes and the Nix command must be enabled.
 
+## Home Manager service
+
+On Linux, import `inputs.concord.homeManagerModules.default` in Home Manager to install Concord and run it as your user.
+
+```nix
+{ config, ... }:
+{
+  services.concord = {
+    enable = true;
+    configFile = "${config.xdg.configHome}/concord/config.yaml";
+  };
+}
+```
+
+Supply a private, user-readable YAML file at that path. Keep TUN disabled. The service stores working data in `$XDG_STATE_HOME/concord` (normally `~/.local/state/concord`). Restart it after profile changes with `systemctl --user restart concord`.
+
+For TUN or a system-wide proxy, use the NixOS service instead. Enabling both services with the same listeners causes port conflicts.
+
 ## NixOS service
 
 Add `inputs.concord.url = "github:HuaDeity/concord-nix";` to your flake and include `inputs.concord.nixosModules.default` in your NixOS host's module list.
