@@ -81,6 +81,8 @@ def main():
     Path(os.environ["RUNNER_TEMP"], "concord-update.md").write_text("\n".join(body) + "\n")
     with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
         output.write(f"tag={latest}\n")
+        if review:
+            output.write("review=true\n")
 
 
 if __name__ == "__main__":

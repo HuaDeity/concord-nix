@@ -2,10 +2,12 @@
 
 This flake builds the standalone [Concord proxy core](https://github.com/concord-net/concord) with its upstream Rust version and Cargo lockfile. [The package definition](pkgs/concord.nix) pins a Concord tag by its content hash. The build runs Concord's standalone CLI tests and packages the `concord` command for x86-64 Linux, ARM64 Linux, and Apple Silicon macOS.
 
+The [release workflow](https://github.com/HuaDeity/concord-nix/actions/workflows/release.yml) checks daily at 00:00 UTC for newer Concord tags, including prereleases. It updates the source and Cargo hashes and merges into `release` after CI passes. Changes to the upstream Rust toolchain or CA bundle action require review.
+
 ## Run
 
 ```sh
-nix run github:HuaDeity/concord-nix -- run -c ./config.yaml
+nix run github:HuaDeity/concord-nix/release -- run -c ./config.yaml
 ```
 
 Use an existing Clash profile, or start with this local proxy profile.
@@ -17,11 +19,11 @@ rules:
   - MATCH,DIRECT
 ```
 
-Validate a profile with `nix run github:HuaDeity/concord-nix -- -t -c ./config.yaml`. For an IPv4-only LAN listener, enable `allow-lan` and set the top-level `bind-address` to `"0.0.0.0"`.
+Validate a profile with `nix run github:HuaDeity/concord-nix/release -- -t -c ./config.yaml`. For an IPv4-only LAN listener, enable `allow-lan` and set the top-level `bind-address` to `"0.0.0.0"`.
 
 ## Install
 
-Run `nix profile install github:HuaDeity/concord-nix`, or use `packages.<system>.concord` from this flake as an input in a Nix configuration. Flakes and the Nix command must be enabled.
+Run `nix profile install github:HuaDeity/concord-nix/release`, or use `packages.<system>.concord` from this flake as an input in a Nix configuration. Flakes and the Nix command must be enabled.
 
 ## Home Manager service
 
@@ -43,7 +45,7 @@ For TUN or a system-wide proxy, use the NixOS service instead. Enabling both ser
 
 ## NixOS service
 
-Add `inputs.concord.url = "github:HuaDeity/concord-nix";` to your flake and include `inputs.concord.nixosModules.default` in your NixOS host's module list.
+Add `inputs.concord.url = "github:HuaDeity/concord-nix/release";` to your flake and include `inputs.concord.nixosModules.default` in your NixOS host's module list.
 
 ```nix
 services.concord = {
