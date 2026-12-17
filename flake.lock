@@ -3,11 +3,11 @@
     "concord-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1797386676,
-        "narHash": "sha256-EZF4AE/n2ZgxDtv7wnlTFDZLFoImy+IpU0CGK7JcL1s=",
+        "lastModified": 1797470225,
+        "narHash": "sha256-Q3WSUa/7XGb6Y2dd4/mRHss7dGcmavXa4mzaQbbZ8JY=",
         "owner": "concord-net",
         "repo": "concord",
-        "rev": "62ba5f98e7de41dc517dc0166fa4b15f241a26c4",
+        "rev": "fcc50791e1156c1e0f3c30a21bda3c1aa185bc82",
         "type": "github"
       },
       "original": {
