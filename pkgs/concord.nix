@@ -10,12 +10,13 @@
   productName ? null,
   withTsnet ? false,
   callPackage,
+  # Desktop clients can pin tsnet to the dependencies of their own Concord revision.
+  tsnet ? callPackage ./tsnet.nix { inherit concord-src; },
 }:
 
 let
   # Concord requires Rust 1.100. Keep the toolchain aligned with upstream.
   inherit (rustPackages_1_100) rustPlatform;
-  tsnet = callPackage ./tsnet.nix { inherit concord-src; };
   caBundle = fetchurl {
     url = "https://curl.se/ca/cacert-2026-09-25.pem";
     hash = "sha256-pBtdNWrql6Up/ifg9zFtL52UbXWSdHbPnPG5BjfQBQU=";
