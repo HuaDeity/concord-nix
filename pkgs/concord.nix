@@ -17,14 +17,14 @@ let
     hash = "sha256-pBtdNWrql6Up/ifg9zFtL52UbXWSdHbPnPG5BjfQBQU=";
   };
 in
-rustPlatform.buildRustPackage (finalAttrs: {
+rustPlatform.buildRustPackage ({
   pname = "concord-proxy";
-  version = "0.1.0+3";
+  version = "0.1.0";
 
   src = fetchFromGitHub {
     owner = "concord-net";
     repo = "concord";
-    tag = "v${finalAttrs.version}";
+    tag = "v0.1.0+3";
     hash = "sha256-EZF4AE/n2ZgxDtv7wnlTFDZLFoImy+IpU0CGK7JcL1s=";
   };
 
