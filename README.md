@@ -2,7 +2,7 @@
 
 This flake builds the standalone [Concord proxy core](https://github.com/concord-net/concord) with its upstream Rust version and Cargo lockfile. [The package definition](pkgs/concord.nix) pins a Concord tag by its content hash. The build runs Concord's standalone CLI tests and packages the `concord` command for x86-64 Linux, ARM64 Linux, and Apple Silicon macOS.
 
-The [release workflow](https://github.com/HuaDeity/concord-nix/actions/workflows/release.yml) checks daily at 00:00 UTC for newer Concord tags, including prereleases. It updates the source and Cargo hashes and merges into `release` after CI passes. Changes to the upstream Rust toolchain or CA bundle action require review.
+The [release workflow](https://github.com/HuaDeity/concord-nix/actions/workflows/release.yml) checks daily at 00:00 UTC for the [latest stable GitHub release](https://github.com/concord-net/concord/releases/latest). It skips prereleases and tags without a published release. It updates the source and Cargo hashes and merges into `release` after CI passes. Changes to the upstream Rust toolchain or CA bundle action require review.
 
 ## Run
 
