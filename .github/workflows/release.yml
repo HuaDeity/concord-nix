@@ -39,15 +39,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          current=$(sed -n 's/^  version = "\([^"]*\)";$/v\1/p' pkgs/concord.nix)
+          current=$(sed -n 's/^    tag = "\([^"]*\)";$/\1/p' pkgs/concord.nix)
           test -n "$current"
-          latest=$(gh api repos/concord-net/concord/releases/latest --jq '.tag_name')
+          release=$(gh api repos/concord-net/concord/releases/latest)
+          latest=$(jq -er '.tag_name' <<< "$release")
+          version=$(jq -er '(.name // "") | ltrimstr("v")' <<< "$release")
           [[ $latest =~ ^v[0-9]+[.][0-9]+[.][0-9]+([+][0-9A-Za-z.-]+)?$ ]]
+          if [[ ! $version =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]; then
+            version=${latest#v}
+            version=${version%%+*}
+          fi
           if [[ "$latest" == "$current" ]]; then
             echo "$current is already the latest stable release."
             exit 0
           fi
           echo "tag=$latest" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           body="$RUNNER_TEMP/body.md"
           echo "Update Concord from $current to $latest." > "$body"
           for path in rust-toolchain.toml .github/actions/ca-bundle/action.yml; do
@@ -70,10 +77,13 @@ jobs:
         shell: bash
         env:
           TAG: ${{ steps.tag.outputs.tag }}
+          VERSION: ${{ steps.tag.outputs.version }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          nix run nixpkgs#nix-update -- --flake --version "${TAG#v}" concord
-          test "$(nix eval --raw .#concord.version)" = "${TAG#v}"
+          # GitHub's release title supplies the package version. Its tag selects the source.
+          sed -i -E "s/^  version = .*/  version = \"$VERSION\";/; s/^    tag = .*/    tag = \"$TAG\";/" pkgs/concord.nix
+          nix run nixpkgs#nix-update -- --flake --version=skip concord
+          test "$(nix eval --raw .#concord.version)" = "$VERSION"
 
       - uses: peter-evans/create-pull-request@v8
         id: pr
@@ -81,8 +91,8 @@ jobs:
         with:
           base: release
           branch: bump/concord-release
-          title: Update Concord to ${{ steps.tag.outputs.tag }}
-          commit-message: Update Concord to ${{ steps.tag.outputs.tag }}
+          title: Update Concord to v${{ steps.tag.outputs.version }}
+          commit-message: Update Concord to v${{ steps.tag.outputs.version }}
           body-path: ${{ runner.temp }}/body.md
           add-paths: |
             pkgs/concord.nix
