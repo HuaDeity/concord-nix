@@ -14,7 +14,7 @@ If your flake names this input `concord`, run `nix flake update concord` in your
 nix build .#concord --override-input concord-src github:concord-net/concord/main
 ```
 
-The [release workflow](https://github.com/HuaDeity/concord-nix/actions/workflows/release.yml) checks daily at 00:00 UTC for newer Concord tags, including prereleases. It updates the source and Cargo hashes and merges into `release` after CI passes. Changes to the upstream Rust toolchain or CA bundle action require review. Use `github:HuaDeity/concord-nix/release` to follow tagged builds.
+The [release workflow](https://github.com/HuaDeity/concord-nix/actions/workflows/release.yml) checks daily at 00:00 UTC for the [latest stable GitHub release](https://github.com/concord-net/concord/releases/latest). It skips prereleases and tags without a published release. It updates the source and Cargo hashes and merges into `release` after CI passes. Changes to the upstream Rust toolchain or CA bundle action require review. Use `github:HuaDeity/concord-nix/release` to follow stable builds.
 
 ## Linux desktop integrations
 

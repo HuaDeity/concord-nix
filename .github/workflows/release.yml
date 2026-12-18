@@ -33,9 +33,31 @@ jobs:
           ref: release
           persist-credentials: false
 
-      - name: Check for a newer Concord tag
+      - name: Check the latest stable GitHub release
         id: tag
-        run: python3 .github/scripts/update-concord.py
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(sed -n 's/^  version = "\([^"]*\)";$/v\1/p' pkgs/concord.nix)
+          test -n "$current"
+          latest=$(gh api repos/concord-net/concord/releases/latest --jq '.tag_name')
+          [[ $latest =~ ^v[0-9]+[.][0-9]+[.][0-9]+([+][0-9A-Za-z.-]+)?$ ]]
+          if [[ "$latest" == "$current" ]]; then
+            echo "$current is already the latest stable release."
+            exit 0
+          fi
+          echo "tag=$latest" >> "$GITHUB_OUTPUT"
+          body="$RUNNER_TEMP/body.md"
+          echo "Update Concord from $current to $latest." > "$body"
+          for path in rust-toolchain.toml .github/actions/ca-bundle/action.yml; do
+            before=$(gh api --method GET "repos/concord-net/concord/contents/$path" -f ref="$current" --jq .sha || true)
+            after=$(gh api --method GET "repos/concord-net/concord/contents/$path" -f ref="$latest" --jq .sha || true)
+            if [[ -z "$before" || -z "$after" || "$before" != "$after" ]]; then
+              echo "- Review [$path](https://github.com/concord-net/concord/blob/$latest/$path) before merging." >> "$body"
+              echo "review=true" >> "$GITHUB_OUTPUT"
+            fi
+          done
 
       - uses: cachix/install-nix-action@v32
         if: steps.tag.outputs.tag != ''
@@ -43,7 +65,7 @@ jobs:
           extra_nix_config: |
             access-tokens = github.com=${{ github.token }}
 
-      - name: Refresh the tagged source and dependencies
+      - name: Refresh the release source and dependencies
         if: steps.tag.outputs.tag != ''
         shell: bash
         env:
@@ -52,7 +74,6 @@ jobs:
         run: |
           nix run nixpkgs#nix-update -- --flake --version "${TAG#v}" concord
           test "$(nix eval --raw .#concord.version)" = "${TAG#v}"
-          cp "$RUNNER_TEMP/concord-update.md" "$RUNNER_TEMP/body.md"
 
       - uses: peter-evans/create-pull-request@v8
         id: pr
