@@ -19,16 +19,16 @@ let
 in
 rustPlatform.buildRustPackage ({
   pname = "concord-proxy";
-  version = "0.1.0";
+  version = "0.1.1";
 
   src = fetchFromGitHub {
     owner = "concord-net";
     repo = "concord";
-    tag = "v0.1.0+3";
-    hash = "sha256-EZF4AE/n2ZgxDtv7wnlTFDZLFoImy+IpU0CGK7JcL1s=";
+    tag = "v0.1.1+3";
+    hash = "sha256-V/K8Lrfhw3JV3mN5k7OjaNe0g5injjuaxn7ujqJBA20=";
   };
 
-  cargoHash = "sha256-3ZfAajPjzuE/MSh6f+NmDbclInLVYMdppEs8oF7A1B8=";
+  cargoHash = "sha256-tZ/OpqNh1pRK9Fpj8j4wU5p5qlOB1o1UHO0PJQj9+UE=";
   cargoBuildFlags = [ "--locked" "-p" "concord-desktop" ];
 
   # Build AWS-LC from the crate's bundled source as upstream does.
