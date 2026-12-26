@@ -3,11 +3,11 @@
     "concord-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1797801806,
-        "narHash": "sha256-V/K8Lrfhw3JV3mN5k7OjaNe0g5injjuaxn7ujqJBA20=",
+        "lastModified": 1798163687,
+        "narHash": "sha256-BtCSLIIoH4soW/XqDZqSVz70ZxCakbVKmxBhgw5ab/Q=",
         "owner": "concord-net",
         "repo": "concord",
-        "rev": "fcd534e14290150415c52bff02509ad330499105",
+        "rev": "7305c410cbba7d09e75aef7f9e74c8cf85f375c3",
         "type": "github"
       },
       "original": {
@@ -19,11 +19,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1797460341,
-        "narHash": "sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds=",
-        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
+        "lastModified": 1798133650,
+        "narHash": "sha256-ejmD5mC0S2N2E7mJDaY4AW9CZSJ1CThjysHPc/swVrg=",
+        "rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1143916.23bf3288d87f/nixexprs.tar.zst"
+        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1151249.cdaea047fcab/nixexprs.tar.zst"
       },
       "original": {
         "type": "tarball",
