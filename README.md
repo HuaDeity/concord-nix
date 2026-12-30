@@ -6,7 +6,7 @@ This flake builds the standalone [Concord proxy core](https://github.com/concord
 
 The default branch tracks Concord’s `main`. [flake.lock](flake.lock) pins the source and Nixpkgs. The package version is the short Concord commit ID.
 
-The [nightly workflow](.github/workflows/update.yml) runs at 00:00 UTC, on changes to the updater, or on demand. It verifies the tsnet Go dependencies and refreshes `vendorHash` when their contents change. It opens or refreshes a pull request when either input changes. Automatic merging requires all three native builds and the x86-64 NixOS service test to pass. Changes to the upstream Rust toolchain or CA bundle action require manual review. After merging, CI publishes the builds to Cachix.
+The [nightly workflow](.github/workflows/update.yml) runs at 00:00 UTC, on changes to the updater, or on demand. It opens or refreshes a pull request when either input changes. Automatic merging requires all three native builds and the x86-64 NixOS service test to pass. Changes to the upstream Rust toolchain or CA bundle action require manual review. After merging, CI publishes the builds to Cachix.
 
 If your flake names this input `concord`, run `nix flake update concord` in your own project to pick up a new snapshot. To test another upstream revision without changing your lock file, run this in a checkout of this repository.
 
@@ -18,11 +18,10 @@ The [release workflow](https://github.com/HuaDeity/concord-nix/actions/workflows
 
 ## Linux desktop integrations
 
-Build the Tailscale shared library with `nix build .#concord-tsnet`. For a desktop client, use
+Current Concord revisions implement Tailscale in Rust. Older FlClash pins with `crates/tsnet/go` still expose a separate library. For those revisions, build the Tailscale shared library with `nix build .#concord-tsnet`. For a desktop client, use
 `concord.override { productName = "FlClash"; withTsnet = true; }` to embed the library hash.
 Bundle the matching `core.tsnet/lib/libconcord_tsnet.so` alongside the resulting core, where
 `core` is the overridden package. The standalone build keeps its upstream defaults.
-When updating Concord, check the Go version and vendor hash in [tsnet.nix](pkgs/tsnet.nix).
 
 ## Run
 

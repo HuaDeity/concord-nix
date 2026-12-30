@@ -26,7 +26,7 @@
         in {
           inherit concord;
           default = concord;
-        } // nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+        } // nixpkgs.lib.optionalAttrs (concord ? tsnet) {
           concord-tsnet = concord.tsnet;
         });
 

@@ -52,9 +52,13 @@ jobs:
       - name: Check flake
         run: nix flake check --no-update-lock-file
 
-      - name: Build the Tailscale library
+      - name: Build the Tailscale library when provided by this revision
         if: runner.os == 'Linux'
-        run: nix build --no-update-lock-file --print-build-logs --no-link .#concord-tsnet
+        run: |
+          available=$(nix eval --json --no-update-lock-file .#packages.${{ matrix.system }} --apply 'p: p ? concord-tsnet')
+          if [[ "$available" == true ]]; then
+            nix build --no-update-lock-file --print-build-logs --no-link .#concord-tsnet
+          fi
 
       - name: Build and test Concord
         run: nix build --no-update-lock-file --print-build-logs .#concord
