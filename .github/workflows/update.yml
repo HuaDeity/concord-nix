@@ -40,14 +40,33 @@ jobs:
         run: |
           old=$(jq -r '.nodes["concord-src"].locked.rev' flake.lock)
           nix flake update
-          if git diff --quiet -- flake.lock; then
+
+          # Match importCargoLock's fetchgit checkout, including submodules.
+          dep=$(nix eval --impure --json --expr '
+            let src = (builtins.getFlake (toString ./.)).inputs.concord-src;
+            in (builtins.fromTOML (builtins.readFile "${src}/Cargo.lock")).package
+          ' | jq -ce '
+            [.[] | select(.name == "easytier-core")
+             | select(.source // "" | startswith("git+https://github.com/EasyTier/EasyTier?"))]
+            | if length > 1 then error("Multiple EasyTier versions") else .[0] // {} end
+          ')
+          if [[ "$dep" == '{}' ]]; then
+            echo '{}' > pkgs/cargo-git-hashes.json
+          else
+            rev=$(jq -er '.source | split("#")[1] | select(test("^[0-9a-f]{40}$"))' <<< "$dep")
+            nix run --inputs-from . nixpkgs#nix-prefetch-git -- --quiet --fetch-submodules \
+              --url https://github.com/EasyTier/EasyTier --rev "$rev" |
+              jq -e --argjson dep "$dep" '{"easytier-core-\($dep.version)": (.hash // error("Missing Git hash"))}' > pkgs/cargo-git-hashes.json
+          fi
+
+          if git diff --quiet -- flake.lock pkgs/cargo-git-hashes.json; then
             echo "All inputs are current."
             exit 0
           fi
           new=$(jq -r '.nodes["concord-src"].locked.rev' flake.lock)
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m "Update nightly inputs [skip ci]" -- flake.lock
+          git commit -m "Update nightly inputs [skip ci]" -- flake.lock pkgs/cargo-git-hashes.json
 
           branch=bump/concord
           ref="refs/heads/$branch"

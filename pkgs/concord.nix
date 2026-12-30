@@ -32,9 +32,10 @@ rustPlatform.buildRustPackage ({
 
   cargoLock = {
     inherit lockFile;
-    outputHashes = lib.optionalAttrs (lib.hasInfix "git+https://github.com/EasyTier/EasyTier" (builtins.readFile lockFile)) {
-      "easytier-core-2.7.0" = "sha256-wqB3oW9PY2COtukcakjfZ45d4Ty1CXSNXy69PH7lQQY=";
-    };
+    # FlClash still pins a Concord revision without EasyTier.
+    outputHashes = lib.optionalAttrs
+      (lib.hasInfix "git+https://github.com/EasyTier/EasyTier" (builtins.readFile lockFile))
+      (lib.importJSON ./cargo-git-hashes.json);
   };
   cargoBuildFlags = [ "--locked" "-p" "concord-desktop" ];
 
